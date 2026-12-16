@@ -23,6 +23,10 @@ const categories = categoryNames.map((name) => ({
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Build a practical outdoor packing list with Roamventory." />
+  <meta name="theme-color" content="#244638" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <title>Roamventory — Pack smarter. Roam further.</title>
 </head>
 
@@ -1371,6 +1375,14 @@ $("savedTripsList").addEventListener("click", (event) => {
   renderSavedTrips();
   setTripStatus(`Deleted "${trip.name}".`);
 });
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.error("Roamventory offline support could not be enabled.", error);
+    });
+  });
+}
 
 renderList();
 renderSavedTrips();
