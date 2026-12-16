@@ -1,16 +1,3206 @@
+
 ---
+import { packingList } from "../data/packingList.js";
+
+const categoryNames = [
+  "Shelter & Sleeping",
+  "Clothing",
+  "Cooking & Food",
+  "Water & Hydration",
+  "Safety & Navigation",
+  "Personal & Miscellaneous",
+];
+
+const categories = categoryNames.map((name) => ({
+  name,
+  items: packingList.filter((item) => item.category === name),
+}));
 ---
 
+<!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Build a practical outdoor packing list with Roamventory." />
+  <title>Roamventory — Pack smarter. Roam further.</title>
+</head>
+
+<body>
+  <main class="page-shell">
+    <header class="site-header">
+      <a class="logo" href="/">roamventory<span>.</span></a>
+      <span class="beta-label">BETA</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR OUTDOOR PACKING COMPANION</p>
+      <h1>Pack smarter. Roam further.</h1>
+      <p>A practical packing list built around your trip and conditions.</p>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- LEFT: TRIP SETTINGS AND SUMMARY -->
+      <section class="panel trip-panel">
+        <div class="panel-heading">
+          <span class="section-number">01</span>
+          <div>
+            <h2>Your trip</h2>
+            <p>Adjust your settings to update your packing list.</p>
+          </div>
+        </div>
+
+        <section class="my-trips" aria-labelledby="myTripsHeading">
+          <div class="my-trips-heading">
+            <div>
+              <h3 id="myTripsHeading">My Trips</h3>
+              <p>Saved on this device.</p>
+            </div>
+            <button id="newTripButton" class="trip-secondary-button" type="button">
+              New trip
+            </button>
+          </div>
+
+          <form id="saveTripForm" class="save-trip-form">
+            <label for="tripName">Trip name</label>
+            <div class="save-trip-controls">
+              <input
+                id="tripName"
+                type="text"
+                maxlength="60"
+                placeholder="Name this trip"
+                required
+              />
+              <button id="saveTripButton" class="trip-primary-button" type="submit">
+                Save trip
+              </button>
+            </div>
+          </form>
+
+          <p id="tripStatus" class="trip-status" role="status" aria-live="polite"></p>
+          <div id="savedTripsList" class="saved-trip-list"></div>
+        </section>
+
+        <div class="control-grid">
+          <div class="field">
+            <label for="environment">Environment</label>
+            <select id="environment">
+              <option value="forest">Temperate forest</option>
+              <option value="desert">Hot / dry desert</option>
+              <option value="alpine">Cold / alpine</option>
+              <option value="rain">Wet / rainy</option>
+              <option value="coastal">Coastal</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="units">Measurements</label>
+            <select id="units">
+              <option value="imperial">Imperial</option>
+              <option value="metric">Metric</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="waterAccess">Water availability</label>
+            <select id="waterAccess">
+              <option value="unknown">Not sure yet</option>
+              <option value="frequent">Frequent sources</option>
+              <option value="limited">Limited sources</option>
+              <option value="none">No reliable sources</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="waterCarry">Recommended Water to Carry (liters)</label>
+            <div class="water-carry-control">
+              <input
+                id="waterCarry"
+                type="number"
+                min="0.5"
+                max="8"
+                step="0.5"
+                value="2"
+                aria-describedby="waterRecommendedAmount waterCarryAssumption waterCarryOverride waterCarryWarning"
+              />
+              <button id="useRecommendedWater" class="water-recommendation-button" type="button">
+                Use recommendation
+              </button>
+            </div>
+            <p class="water-recommendation">
+              Suggested amount: <strong id="waterRecommendedAmount">2.0 L</strong>
+            </p>
+            <p id="waterCarryAssumption" class="water-carry-assumption"></p>
+            <p id="waterCarryOverride" class="water-carry-override"></p>
+            <p id="waterCarryWarning" class="water-carry-warning" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="slider-grid">
+          <div class="slider-field">
+            <div class="slider-heading">
+              <label for="days">Trip length</label>
+              <strong><span id="daysValue">2</span> days</strong>
+            </div>
+            <input id="days" type="range" min="1" max="14" value="2" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-heading">
+              <label for="distance">Daily distance</label>
+              <strong>
+                <span id="distanceValue">8</span>
+                <span id="distanceUnit">miles</span>
+              </strong>
+            </div>
+            <input id="distance" type="range" min="1" max="30" value="8" />
+          </div>
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <div class="panel-heading summary-heading">
+          <span class="section-number">02</span>
+          <div>
+            <h2>Live trip summary</h2>
+            <p>Your estimated and actual load at a glance.</p>
+          </div>
+        </div>
+
+        <div class="weight-comparison">
+          <div class="weight-total">
+            <div>
+              <span>Estimated pack weight</span>
+              <strong id="totalWeight">—</strong>
+            </div>
+            <span class="weight-caption">Using gear estimates</span>
+          </div>
+
+          <div class="weight-total actual-total">
+            <div>
+              <span>Actual pack weight</span>
+              <strong id="actualWeight">—</strong>
+            </div>
+            <span class="weight-caption" id="actualWeightCaption">Using estimates</span>
+          </div>
+        </div>
+
+        <p class="weight-explanation" id="weightExplanation">
+          Exact item weights can be entered in the packing list. Items without an exact weight use their estimate.
+        </p>
+
+        <div class="summary-stats">
+          <div>
+            <span>Equipment</span>
+            <strong id="baseWeight">—</strong>
+          </div>
+          <div>
+            <span>Food, water & fuel</span>
+            <strong id="consumableWeight">—</strong>
+          </div>
+          <div>
+            <span>Worn clothing</span>
+            <strong id="wornWeight">—</strong>
+          </div>
+        </div>
+
+        <div class="progress-section">
+          <div class="progress-heading">
+            <span id="progressText">0 of 0 packed</span>
+            <strong id="progressPercent">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+        </div>
+
+        <div class="chart-section">
+          <div class="chart-title-row">
+            <h3>Weight by category</h3>
+            <span>Estimated weight</span>
+          </div>
+          <div id="categoryChart" class="category-chart"></div>
+        </div>
+
+        <p id="waterPlanningNote" class="water-note"></p>
+      </section>
+
+      <!-- RIGHT: PACKING LIST -->
+      <section class="panel packing-panel">
+        <div class="panel-heading">
+          <span class="section-number">03</span>
+          <div>
+            <h2>Packing list</h2>
+            <p>Check items off as you pack them.</p>
+          </div>
+        </div>
+
+        <div class="weight-mode">
+          <div class="weight-mode-heading">
+            <div>
+              <h3>Weight calculation</h3>
+              <p>Choose how you want to calculate your pack weight.</p>
+            </div>
+          </div>
+
+          <div class="mode-options">
+            <label class="mode-option">
+              <input type="radio" name="weightMode" value="estimate" checked />
+              <span>Use estimates</span>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="weightMode" value="exact" />
+              <span>Enter exact weights</span>
+            </label>
+          </div>
+
+          <p class="mode-hint" id="modeHint">
+            Switch to exact weights to enter the weight of individual items. Unchanged items will keep their estimates.
+          </p>
+        </div>
+
+        <form id="customItemForm" class="custom-item-form">
+          <h3>Add a custom item</h3>
+          <div class="custom-item-fields">
+            <label>
+              <span>Item name</span>
+              <input id="customItemName" type="text" maxlength="80" required />
+            </label>
+            <label>
+              <span>Weight</span>
+              <span class="custom-item-weight">
+                <input
+                  id="customItemWeight"
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                  required
+                />
+                <select id="customItemWeightUnit" aria-label="Custom item weight unit">
+                  <option value="g">g</option>
+                  <option value="kg">kg</option>
+                  <option value="oz">oz</option>
+                  <option value="lb">lb</option>
+                </select>
+              </span>
+            </label>
+          </div>
+          <button class="add-item-button" type="submit">Add to essentials</button>
+          <p id="customItemError" class="custom-item-error" role="alert"></p>
+        </form>
+
+        <div id="packingList" class="status-sections"></div>
+
+        <button id="resetButton" class="reset-button" type="button">
+          Reset checked items
+        </button>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span class="logo">roamventory<span>.</span></span>
+      <p>Made for getting outside.</p>
+      <p class="disclaimer">
+        Estimates are planning aids, not a substitute for researching route
+        conditions, weather, regulations, and safety requirements.
+      </p>
+    </footer>
+  </main>
+
+  <script
+    type="application/json"
+    id="packingData"
+    set:html={JSON.stringify(categories)}
+  ></script>
+
+  <script>
+  
+const $ = (id) => document.getElementById(id);
+
+const categories = JSON.parse($("packingData").textContent);
+const checkedItems = new Set();
+const exactWeights = new Map();
+const customItems = [];
+
+const savedTripsStorageKey = "roamventory.saved-trips.v1";
+let weightMode = "estimate";
+let waterCarryIsManual = false;
+let nextCustomItemId = 1;
+let currentTripId = null;
+let savedTrips = loadSavedTrips();
+
+const colors = [
+  "#244638",
+  "#70836f",
+  "#b6a989",
+  "#8da092",
+  "#5f7467",
+  "#a6b39a",
+  "#738e84",
+];
+
+const statusGroups = [
+  {
+    id: "essential",
+    name: "Essential",
+    description: "Core equipment for your trip.",
+  },
+  {
+    id: "conditional",
+    name: "Conditional",
+    description: "Depends on your conditions and plans.",
+  },
+  {
+    id: "optional",
+    name: "Optional",
+    description: "Additional items based on preference.",
+  },
+];
+
+function getSettings() {
+  const waterAccess = $("waterAccess").value;
+  const minimumWaterCarry = waterAccess === "frequent" ? 0 : 0.5;
+  const enteredWaterCarry = Number($("waterCarry").value);
+
+  return {
+    environment: $("environment").value,
+    units: $("units").value,
+    days: Number($("days").value),
+    distance: Number($("distance").value),
+    waterAccess,
+    waterCarry: Math.max(
+      minimumWaterCarry,
+      Math.min(8, Number.isFinite(enteredWaterCarry) ? enteredWaterCarry : minimumWaterCarry)
+    ),
+  };
+}
+
+function getWeightKey(categoryName, itemId) {
+  return `${categoryName}-${itemId}`;
+}
+
+function formatWeight(grams, units) {
+  if (units === "metric") {
+    return grams >= 1000
+      ? `${(grams / 1000).toFixed(2)} kg`
+      : `${Math.round(grams)} g`;
+  }
+
+  const ounces = grams / 28.3495;
+
+  return ounces >= 16
+    ? `${(ounces / 16).toFixed(2)} lb`
+    : `${ounces.toFixed(1)} oz`;
+}
+
+function getItemWeightUnit(item, units) {
+  const estimatedGrams = item.weightGrams || 0;
+
+  if (units === "metric") {
+    return estimatedGrams >= 1000 ? "kg" : "g";
+  }
+
+  return estimatedGrams >= 453.592 ? "lb" : "oz";
+}
+
+function gramsToInputValue(grams, unit) {
+  if (unit === "kg") return Number((grams / 1000).toFixed(2));
+  if (unit === "lb") return Number((grams / 453.592).toFixed(2));
+  if (unit === "oz") return Number((grams / 28.3495).toFixed(1));
+
+  return Number(grams.toFixed(0));
+}
+
+function inputValueToGrams(value, unit) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number) || number < 0) {
+    return null;
+  }
+
+  switch (unit) {
+    case "kg":
+      return number * 1000;
+    case "lb":
+      return number * 453.592;
+    case "oz":
+      return number * 28.3495;
+    default:
+      return number;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+function isValidSavedTrip(trip) {
+  const settings = trip?.settings;
+
+  return (
+    typeof trip?.id === "string" &&
+    typeof trip.name === "string" &&
+    trip.name.trim().length > 0 &&
+    settings &&
+    ["forest", "desert", "alpine", "rain", "coastal"].includes(settings.environment) &&
+    ["imperial", "metric"].includes(settings.units) &&
+    Number.isFinite(settings.days) &&
+    Number.isFinite(settings.distance) &&
+    ["unknown", "frequent", "limited", "none"].includes(settings.waterAccess) &&
+    Number.isFinite(settings.waterCarry) &&
+    (trip.waterCarryIsManual === undefined || typeof trip.waterCarryIsManual === "boolean") &&
+    ["estimate", "exact"].includes(trip.weightMode) &&
+    Array.isArray(trip.checkedItems) &&
+    trip.checkedItems.every((id) => typeof id === "string") &&
+    Array.isArray(trip.exactWeights) &&
+    trip.exactWeights.every(
+      (entry) =>
+        Array.isArray(entry) &&
+        typeof entry[0] === "string" &&
+        Number.isFinite(entry[1]) &&
+        entry[1] >= 0
+    ) &&
+    Array.isArray(trip.customItems) &&
+    trip.customItems.every(
+      (item) =>
+        typeof item?.id === "string" &&
+        /^custom-\d+$/.test(item.id) &&
+        typeof item.name === "string" &&
+        Number.isFinite(item.weightGrams) &&
+        item.weightGrams >= 0
+    )
+  );
+}
+
+function setTripStatus(message) {
+  $("tripStatus").textContent = message;
+}
+
+function loadSavedTrips() {
+  try {
+    const storedTrips = localStorage.getItem(savedTripsStorageKey);
+
+    if (!storedTrips) return [];
+
+    const parsedTrips = JSON.parse(storedTrips);
+
+    if (!Array.isArray(parsedTrips)) {
+      throw new Error("Saved trips must be stored as a list.");
+    }
+
+    const validTrips = parsedTrips.filter(isValidSavedTrip);
+
+    if (validTrips.length !== parsedTrips.length) {
+      console.warn("Some saved trips were invalid and were skipped.");
+      setTripStatus("Some saved trips could not be loaded.");
+    }
+
+    return validTrips;
+  } catch (error) {
+    console.error("Could not read saved trips from local storage.", error);
+    setTripStatus("Saved trips could not be read from this browser.");
+    return [];
+  }
+}
+
+function persistSavedTrips() {
+  try {
+    localStorage.setItem(savedTripsStorageKey, JSON.stringify(savedTrips));
+    return true;
+  } catch (error) {
+    console.error("Could not save trips to local storage.", error);
+    setTripStatus("Could not save trips. Check this browser's storage settings or space.");
+    return false;
+  }
+}
+
+function getTripSnapshot() {
+  return {
+    settings: getSettings(),
+    weightMode,
+    waterCarryIsManual,
+    checkedItems: [...checkedItems],
+    exactWeights: [...exactWeights.entries()],
+    customItems: customItems.map((item) => ({ ...item })),
+  };
+}
+
+function persistActiveTrip() {
+  if (!currentTripId) return true;
+
+  const trip = savedTrips.find((savedTrip) => savedTrip.id === currentTripId);
+
+  if (!trip) {
+    currentTripId = null;
+    setTripStatus("This saved trip is no longer available. Save it again to keep changes.");
+    return false;
+  }
+
+  Object.assign(trip, getTripSnapshot(), {
+    updatedAt: new Date().toISOString(),
+  });
+
+  return persistSavedTrips();
+}
+
+function renderSavedTrips() {
+  const savedTripsList = $("savedTripsList");
+  $("saveTripButton").textContent = currentTripId ? "Update trip" : "Save trip";
+
+  if (savedTrips.length === 0) {
+    savedTripsList.innerHTML =
+      '<p class="empty-saved-trips">No saved trips yet. Save this trip to get started.</p>';
+    return;
+  }
+
+  savedTripsList.innerHTML = savedTrips.map((trip) => {
+    const isCurrentTrip = trip.id === currentTripId;
+    const tripId = escapeHtml(trip.id);
+    const tripName = escapeHtml(trip.name);
+
+    return `
+      <div class="saved-trip-row ${isCurrentTrip ? "is-current-trip" : ""}">
+        <div class="saved-trip-name">
+          <strong>${tripName}</strong>
+          ${isCurrentTrip ? '<span class="current-trip-tag">Current</span>' : ""}
+        </div>
+        <div class="saved-trip-actions">
+          <button type="button" class="trip-open-button" data-load-trip="${tripId}" aria-label="Open ${tripName}">
+            Open
+          </button>
+          <button type="button" class="trip-delete-button" data-delete-trip="${tripId}" aria-label="Delete ${tripName}">
+            Delete
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openSavedTrip(tripId) {
+  const trip = savedTrips.find((savedTrip) => savedTrip.id === tripId);
+
+  if (!trip) {
+    setTripStatus("That saved trip could not be found.");
+    return;
+  }
+
+  currentTripId = trip.id;
+  $("environment").value = trip.settings.environment;
+  $("units").value = trip.settings.units;
+  $("days").value = trip.settings.days;
+  $("distance").value = trip.settings.distance;
+  $("waterAccess").value = trip.settings.waterAccess;
+  $("waterCarry").value = trip.settings.waterCarry;
+  waterCarryIsManual = trip.waterCarryIsManual ?? true;
+
+  checkedItems.clear();
+  trip.checkedItems.forEach((id) => checkedItems.add(id));
+
+  exactWeights.clear();
+  trip.exactWeights.forEach(([key, weight]) => exactWeights.set(key, weight));
+
+  customItems.splice(
+    0,
+    customItems.length,
+    ...trip.customItems.map((item) => ({
+      id: item.id,
+      name: item.name,
+      status: "essential",
+      quantity: 1,
+      weightGrams: item.weightGrams,
+      weightClass: "base",
+    }))
+  );
+  nextCustomItemId = Math.max(
+    0,
+    ...customItems.map((item) => Number(item.id.slice("custom-".length)) || 0)
+  ) + 1;
+
+  weightMode = trip.weightMode;
+  document.querySelectorAll('input[name="weightMode"]').forEach((radio) => {
+    radio.checked = radio.value === weightMode;
+  });
+  $("tripName").value = trip.name;
+
+  const saved = renderList({ normalizeWaterCarry: true });
+  renderSavedTrips();
+  if (saved) {
+    setTripStatus(`Opened "${trip.name}". Changes will be saved automatically.`);
+  }
+}
+
+function getPackingData(settings) {
+  return categories.map((category) => {
+    const sourceItems = category.name === "Personal & Miscellaneous"
+      ? [...category.items, ...customItems]
+      : category.items;
+    const items = sourceItems.map((item) => {
+      let quantity = item.quantity ?? 1;
+
+      if (item.quantityType === "food-days") {
+        quantity = settings.days + 1;
+      }
+
+      if (item.quantityType === "fuel-days") {
+        quantity = settings.days;
+      }
+
+      if (item.quantityType === "socks") {
+        quantity = Math.max(1, Math.ceil(settings.days / 2));
+      }
+
+      const distanceFactor =
+        item.quantityType === "food-days"
+          ? 1 + Math.max(0, settings.distance - 8) * 0.025
+          : 1;
+
+      return {
+        ...item,
+        quantity,
+        distanceFactor,
+        weightEstimate: Math.round(
+          (item.weightGrams || 0) * quantity * distanceFactor
+        ),
+      };
+    });
+
+    if (category.name === "Clothing" && settings.environment === "desert") {
+      items.push({
+        id: "desert-clothing",
+        name: "Sun-protective clothing",
+        status: "conditional",
+        quantity: 1,
+        weightClass: "worn",
+        weightGrams: 200,
+        distanceFactor: 1,
+        weightEstimate: 200,
+        reason: "Lightweight coverage can help reduce direct sun exposure.",
+      });
+    }
+
+    return { ...category, items };
+  });
+}
+
+function getActualItemWeight(category, item) {
+  const key = getWeightKey(category.name, item.id);
+  const exactWeightPerItem = exactWeights.get(key);
+
+  if (weightMode === "exact" && exactWeightPerItem !== undefined) {
+    return exactWeightPerItem * item.quantity;
+  }
+
+  return item.weightEstimate || 0;
+}
+function isEnvironmentRelevant(item, settings) {
+  return (
+    (item.environments || []).includes(settings.environment) ||
+    (settings.environment === "desert" && item.id === "desert-clothing")
+  );
+}
+
+function getWaterRecommendation(settings) {
+  const conditions = {
+    forest: { paceMph: 2.5, litersPerHour: 0.5, label: "temperate forest" },
+    desert: { paceMph: 2.25, litersPerHour: 0.85, label: "hot, dry" },
+    alpine: { paceMph: 1.75, litersPerHour: 0.7, label: "cold/alpine" },
+    rain: { paceMph: 2, litersPerHour: 0.6, label: "wet" },
+    coastal: { paceMph: 2.25, litersPerHour: 0.6, label: "coastal" },
+  };
+  const condition = conditions[settings.environment] || conditions.forest;
+  const hikingHours = settings.distance / condition.paceMph;
+  const totalHikingHours = hikingHours * settings.days;
+  const refillIntervalHours =
+    settings.waterAccess === "frequent"
+      ? 2
+      : settings.waterAccess === "limited"
+        ? 4
+        : totalHikingHours;
+  const timeBetweenRefills =
+    settings.waterAccess === "frequent" || settings.waterAccess === "limited"
+      ? hikingHours
+      : totalHikingHours;
+  const carryHours = Math.min(timeBetweenRefills, refillIntervalHours);
+  const estimateLiters = condition.litersPerHour * carryHours * 1.2;
+  const roundedLiters = Math.max(0.5, Math.ceil(estimateLiters * 2) / 2);
+
+  return {
+    liters: Math.min(8, roundedLiters),
+    hikingHours,
+    totalHikingHours,
+    conditionLabel: condition.label,
+    paceMph: condition.paceMph,
+    litersPerHour: condition.litersPerHour,
+    capped: roundedLiters > 8,
+  };
+}
+
+function renderWaterRecommendation(settings, normalizeWaterCarry) {
+  const waterCarryInput = $("waterCarry");
+  const minimumWaterCarry = settings.waterAccess === "frequent" ? 0 : 0.5;
+  waterCarryInput.min = minimumWaterCarry;
+
+  const enteredWaterCarry = Number(waterCarryInput.value);
+  const invalidManualAmount =
+    waterCarryInput.value.trim() === "" ||
+    !Number.isFinite(enteredWaterCarry) ||
+    enteredWaterCarry < minimumWaterCarry ||
+    enteredWaterCarry > 8;
+  let amountWasAdjusted = false;
+
+  if (normalizeWaterCarry && waterCarryIsManual && invalidManualAmount) {
+    const adjustedAmount = Math.max(
+      minimumWaterCarry,
+      Math.min(8, Number.isFinite(enteredWaterCarry) ? enteredWaterCarry : minimumWaterCarry)
+    );
+    waterCarryInput.value = adjustedAmount.toFixed(1);
+    settings.waterCarry = adjustedAmount;
+    amountWasAdjusted = true;
+  }
+
+  const recommendation = getWaterRecommendation(settings);
+
+  if (!waterCarryIsManual) {
+    waterCarryInput.value = recommendation.liters.toFixed(1);
+    settings.waterCarry = recommendation.liters;
+  }
+
+  $("waterRecommendedAmount").textContent =
+    `${recommendation.liters.toFixed(1)} L`;
+
+  const refillDescription =
+    settings.waterAccess === "none"
+      ? `Assumes no reliable refills during the ${settings.days}-day trip (~${recommendation.totalHikingHours.toFixed(1)} hiking hours).`
+      : settings.waterAccess === "unknown"
+        ? `Assumes no confirmed refills during the ${settings.days}-day trip (~${recommendation.totalHikingHours.toFixed(1)} hiking hours).`
+        : settings.waterAccess === "frequent" && recommendation.hikingHours > 2
+          ? "Plans for a reliable refill about every 2 hiking hours."
+          : settings.waterAccess === "limited" && recommendation.hikingHours > 4
+            ? "Plans for a refill no more often than every 4 hiking hours."
+            : `Covers the full planned hiking day (about ${recommendation.hikingHours.toFixed(1)} hours) without relying on a refill.`;
+  const capDescription = recommendation.capped
+    ? " The estimate reached the 8 L planning limit; long or hot hikes may need more."
+    : "";
+
+  $("waterCarryAssumption").textContent =
+    `${refillDescription} Estimates a ${recommendation.paceMph.toFixed(1)} mph pace and ${recommendation.litersPerHour.toFixed(2)} L/hour for ${recommendation.conditionLabel} conditions, plus a 20% buffer; rounds up to 0.5 L. Planning aid only—not a safety guarantee; verify sources and adjust for weather, exertion, and personal needs.${capDescription}`;
+
+  $("waterCarryOverride").textContent = waterCarryIsManual
+    ? "Manual amount selected."
+    : "";
+
+  const zeroIsSelected =
+    settings.waterAccess === "frequent" &&
+    waterCarryInput.value !== "" &&
+    Number(waterCarryInput.value) === 0;
+  $("waterCarryWarning").textContent = amountWasAdjusted
+    ? enteredWaterCarry > 8
+      ? "Adjusted to the 8 L maximum."
+      : `Adjusted to at least ${minimumWaterCarry.toFixed(1)} L for the selected water availability.`
+    : invalidManualAmount && !normalizeWaterCarry
+      ? waterCarryInput.value.trim() === ""
+        ? "Enter a water amount."
+        : enteredWaterCarry > 8
+          ? "The maximum carry setting is 8 L."
+          : minimumWaterCarry > 0
+            ? "At least 0.5 L is required unless frequent refill sources are selected."
+            : "Water carry cannot be negative."
+      : zeroIsSelected
+        ? "0 L is a manual choice; use only when reliable water is available before and throughout the hike."
+        : "";
+
+  $("useRecommendedWater").disabled = !waterCarryIsManual;
+}
+
+function renderList({ save = true, normalizeWaterCarry = false } = {}) {
+  const settings = getSettings();
+  renderWaterRecommendation(settings, normalizeWaterCarry);
+  const data = getPackingData(settings);
+
+  $("daysValue").textContent = settings.days;
+
+  $("distanceValue").textContent =
+    settings.units === "metric"
+      ? (settings.distance * 1.60934).toFixed(1)
+      : settings.distance;
+
+  $("distanceUnit").textContent =
+    settings.units === "metric" ? "km" : "miles";
+
+  renderPackingSections(data, settings);
+  renderWeight(data, settings);
+  renderWaterNote(settings);
+  updateProgress();
+  updateWeightModeText();
+
+  return save ? persistActiveTrip() : true;
+}
+
+function updateWeightModeText() {
+  $("modeHint").textContent =
+    weightMode === "exact"
+      ? "Enter the weight of one item using the unit shown beside it. Blank entries continue using estimates."
+      : "Your pack weight is calculated from the built-in estimates. Switch to exact weights whenever you want to enter your own measurements.";
+
+  $("weightExplanation").textContent =
+    weightMode === "exact"
+      ? "Exact entries replace estimates item by item. Blank entries continue using estimated weights."
+      : "Both totals currently use the built-in gear estimates. You can enter exact item weights at any time.";
+
+  $("actualWeightCaption").textContent =
+    weightMode === "exact"
+      ? "Exact entries + estimates"
+      : "Using estimates";
+}
+
+function renderPackingSections(data, settings) {
+  $("packingList").innerHTML = statusGroups.map((group) => {
+    const matchingCategories = data
+      .map((category) => ({
+        ...category,
+        items: category.items.filter(
+          (item) => (item.status || "essential") === group.id
+        ),
+      }))
+      .filter((category) => category.items.length > 0);
+
+    const categoryHtml = matchingCategories.map((category) => {
+      const categoryPacked = category.items.filter((item) =>
+        checkedItems.has(getWeightKey(category.name, item.id))
+      ).length;
+
+      return `
+        <div class="packing-category">
+          <div class="category-heading">
+            <h4>${category.name}</h4>
+            <span class="category-count">
+              ${categoryPacked}/${category.items.length}
+            </span>
+          </div>
+
+          <div class="item-list">
+            ${category.items.map((item) => {
+              const id = getWeightKey(category.name, item.id);
+              const isChecked = checkedItems.has(id);
+              const exactWeight = exactWeights.get(id);
+
+              const quantityText = item.quantityUnit
+                ? ` <span class="item-quantity">${item.quantity} ${item.quantityUnit}</span>`
+                : item.quantity > 1
+                  ? ` <span class="item-quantity">× ${item.quantity}</span>`
+                  : "";
+
+              let exactInput = "";
+
+              if (weightMode === "exact") {
+                const unit = getItemWeightUnit(item, settings.units);
+                const placeholder = gramsToInputValue(
+                  item.weightGrams || 0,
+                  unit
+                );
+
+                const step =
+                  unit === "kg" || unit === "lb"
+                    ? "0.01"
+                    : unit === "oz"
+                      ? "0.1"
+                      : "1";
+
+                exactInput = `
+                  <span class="exact-weight-control">
+                    <input
+                      class="exact-weight-input"
+                      type="number"
+                      min="0"
+                      step="${step}"
+                      inputmode="decimal"
+                      data-weight-item="${id}"
+                      data-weight-unit="${unit}"
+                      value="${exactWeight !== undefined
+                        ? gramsToInputValue(exactWeight, unit)
+                        : ""}"
+                      placeholder="${placeholder}"
+                      aria-label="Exact weight per item for ${item.name} in ${unit}"
+                    />
+                    <span class="exact-weight-unit">${unit}</span>
+                  </span>
+                `;
+              }
+
+              const environmentRelevant = isEnvironmentRelevant(item, settings);
+
+return `
+  <div class="packing-item ${isChecked ? "is-packed" : ""} ${environmentRelevant ? "environment-highlight" : ""}">
+                  <label class="packing-item-main">
+                    <input
+                      type="checkbox"
+                      data-item="${id}"
+                      ${isChecked ? "checked" : ""}
+                    />
+                    <span class="item-name">
+  ${escapeHtml(item.name)}${quantityText}
+  ${environmentRelevant ? '<span class="environment-tag">ENVIRONMENT</span>' : ""}
+</span>
+                  </label>
+                  ${exactInput}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const itemCount = matchingCategories.reduce(
+      (total, category) => total + category.items.length,
+      0
+    );
+
+    const packedCount = matchingCategories.reduce(
+      (total, category) =>
+        total +
+        category.items.filter((item) =>
+          checkedItems.has(getWeightKey(category.name, item.id))
+        ).length,
+      0
+    );
+
+    return `
+      <section class="status-section status-${group.id}">
+        <div class="status-heading">
+          <div>
+            <h3>${group.name}</h3>
+            <p>${group.description}</p>
+          </div>
+          <span class="status-count">${packedCount}/${itemCount}</span>
+        </div>
+
+        <div class="status-category-list">
+          ${categoryHtml || '<p class="empty-status">No items for these settings.</p>'}
+        </div>
+      </section>
+    `;
+  }).join("");
+}
+
+function renderWeight(data, settings) {
+  let baseWeight = 0;
+  let wornWeight = 0;
+  let consumableWeight = 0;
+  let actualPackWeight = 0;
+
+  const categoryWeights = data.map((category) => {
+    let weight = 0;
+
+    category.items.forEach((item) => {
+      const estimatedWeight = item.weightEstimate || 0;
+
+      if (item.weightClass === "worn") {
+        wornWeight += estimatedWeight;
+        return;
+      }
+
+      if (item.weightClass === "consumable") {
+        consumableWeight += estimatedWeight;
+        weight += estimatedWeight;
+      } else {
+        baseWeight += estimatedWeight;
+        weight += estimatedWeight;
+      }
+
+      const key = getWeightKey(category.name, item.id);
+
+      if (checkedItems.has(key)) {
+        actualPackWeight += getActualItemWeight(category, item);
+
+        // Add carried water only when the water container is packed.
+        if (
+          category.name === "Water & Hydration" &&
+          /water bottles|reservoir/i.test(item.name)
+        ) {
+          actualPackWeight += settings.waterCarry * 1000;
+        }
+      }
+    });
+
+    return {
+      name: category.name,
+      weight,
+    };
+  });
+
+  const waterWeight = settings.waterCarry * 1000;
+  consumableWeight += waterWeight;
+
+  const estimatedTotalWeight = baseWeight + consumableWeight;
+
+  $("totalWeight").textContent =
+    formatWeight(estimatedTotalWeight, settings.units);
+
+  $("actualWeight").textContent =
+    formatWeight(actualPackWeight, settings.units);
+
+  $("baseWeight").textContent =
+    formatWeight(baseWeight, settings.units);
+
+  $("consumableWeight").textContent =
+    formatWeight(consumableWeight, settings.units);
+
+  $("wornWeight").textContent =
+    formatWeight(wornWeight, settings.units);
+
+  renderCategoryChart(
+    categoryWeights,
+    waterWeight,
+    estimatedTotalWeight,
+    settings
+  );
+}
+
+function renderCategoryChart(categoryWeights, waterWeight, totalWeight, settings) {
+  const segments = categoryWeights
+    .filter((category) => category.weight > 0)
+    .map((category, index) => ({
+      ...category,
+      color: colors[index % colors.length],
+    }));
+
+  if (waterWeight > 0) {
+    segments.push({
+      name: "Water carried",
+      weight: waterWeight,
+      color: "#8da092",
+    });
+  }
+
+  $("categoryChart").innerHTML = segments.map((segment) => {
+    const percentage = totalWeight
+      ? (segment.weight / totalWeight) * 100
+      : 0;
+
+    return `
+      <div class="category-chart-row">
+        <div class="category-chart-label">
+          <span class="category-chart-name">${segment.name}</span>
+          <strong>${formatWeight(segment.weight, settings.units)}</strong>
+        </div>
+        <div class="category-chart-track">
+          <div
+            class="category-chart-fill"
+            style="width:${percentage}%; background:${segment.color}"
+          ></div>
+        </div>
+        <span class="category-chart-percent">${Math.round(percentage)}%</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderWaterNote(settings) {
+  const messages = {
+    unknown:
+      "Water availability is unknown. Research your route before deciding how much water to carry.",
+    frequent:
+      "Frequent sources are reported. Confirm they are reliable, accessible and suitable for treatment.",
+    limited:
+      "Limited sources: plan carefully around the distance between confirmed water sources.",
+    none:
+      "No reliable sources: calculate your full trip water requirements before departure. Your selected carry volume may be insufficient.",
+  };
+
+  $("waterPlanningNote").textContent = messages[settings.waterAccess];
+}
+
+function updateProgress() {
+  const boxes = $("packingList").querySelectorAll(
+    'input[type="checkbox"]'
+  );
+
+  const total = boxes.length;
+
+  const checked = [...boxes].filter(
+    (box) => box.checked
+  ).length;
+
+  const percent = total
+    ? Math.round((checked / total) * 100)
+    : 0;
+
+  $("progressText").textContent =
+    `${checked} of ${total} items packed`;
+
+  $("progressPercent").textContent = `${percent}%`;
+  $("progressBar").style.width = `${percent}%`;
+}
+
+// ONE checkbox listener. renderList recalculates everything.
+$("packingList").addEventListener("change", (event) => {
+  if (!event.target.matches('input[type="checkbox"]')) return;
+
+  const id = event.target.dataset.item;
+
+  if (event.target.checked) {
+    checkedItems.add(id);
+  } else {
+    checkedItems.delete(id);
+  }
+
+  renderList();
+});
+
+// Update actual weight as an exact weight is typed.
+$("packingList").addEventListener("input", (event) => {
+  if (!event.target.matches(".exact-weight-input")) return;
+
+  const id = event.target.dataset.weightItem;
+  const unit = event.target.dataset.weightUnit;
+
+  const grams = inputValueToGrams(event.target.value, unit);
+
+  if (event.target.value.trim() === "" || grams === null) {
+    exactWeights.delete(id);
+  } else {
+    exactWeights.set(id, grams);
+  }
+
+  const settings = getSettings();
+  const data = getPackingData(settings);
+
+  renderWeight(data, settings);
+  persistActiveTrip();
+});
+
+document.querySelectorAll('input[name="weightMode"]').forEach((radio) => {
+  radio.addEventListener("change", (event) => {
+    weightMode = event.target.value;
+    renderList();
+  });
+});
+
+[
+  "environment",
+  "units",
+  "days",
+  "distance",
+].forEach((id) => {
+  $(id).addEventListener("input", renderList);
+  $(id).addEventListener("change", renderList);
+});
+
+$("waterAccess").addEventListener("change", () => {
+  renderList({ normalizeWaterCarry: true });
+});
+
+$("waterCarry").addEventListener("input", () => {
+  waterCarryIsManual = true;
+  renderList();
+});
+$("waterCarry").addEventListener("change", () => {
+  waterCarryIsManual = true;
+  renderList({ normalizeWaterCarry: true });
+});
+
+$("useRecommendedWater").addEventListener("click", () => {
+  waterCarryIsManual = false;
+  renderList();
+});
+
+$("resetButton").addEventListener("click", () => {
+  checkedItems.clear();
+  renderList();
+});
+
+$("customItemForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const name = $("customItemName").value.trim();
+  const weightGrams = inputValueToGrams(
+    $("customItemWeight").value,
+    $("customItemWeightUnit").value
+  );
+
+  if (!name || weightGrams === null) {
+    $("customItemError").textContent = "Enter an item name and a valid weight.";
+    return;
+  }
+
+  customItems.push({
+    id: `custom-${nextCustomItemId++}`,
+    name,
+    status: "essential",
+    quantity: 1,
+    weightGrams,
+    weightClass: "base",
+  });
+  $("customItemForm").reset();
+  $("customItemError").textContent = "";
+  renderList();
+});
+
+function createTripId() {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+$("saveTripForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const name = $("tripName").value.trim();
+
+  if (!name) {
+    setTripStatus("Enter a name for this trip before saving.");
+    $("tripName").focus();
+    return;
+  }
+
+  const existingTrip = savedTrips.find(
+    (trip) => trip.id === currentTripId
+  );
+
+  if (currentTripId && !existingTrip) {
+    setTripStatus("This saved trip could not be found. Start a new trip to save separately.");
+    return;
+  }
+
+  const snapshot = getTripSnapshot();
+  const updatedAt = new Date().toISOString();
+
+  if (existingTrip) {
+    const previousTrip = { ...existingTrip };
+    Object.assign(existingTrip, snapshot, { name, updatedAt });
+
+    if (!persistSavedTrips()) {
+      Object.assign(existingTrip, previousTrip);
+      return;
+    }
+
+    setTripStatus(`Updated "${name}". Future changes will save automatically.`);
+  } else {
+    const trip = {
+      id: createTripId(),
+      name,
+      ...snapshot,
+      createdAt: updatedAt,
+      updatedAt,
+    };
+    savedTrips.push(trip);
+
+    if (!persistSavedTrips()) {
+      savedTrips.pop();
+      return;
+    }
+
+    currentTripId = trip.id;
+    setTripStatus(`Saved "${name}". Future changes will save automatically.`);
+  }
+
+  renderSavedTrips();
+});
+
+$("newTripButton").addEventListener("click", () => {
+  if (currentTripId && !persistActiveTrip()) return;
+
+  currentTripId = null;
+  checkedItems.clear();
+  exactWeights.clear();
+  customItems.length = 0;
+  nextCustomItemId = 1;
+  weightMode = "estimate";
+  waterCarryIsManual = false;
+
+  $("environment").value = "forest";
+  $("units").value = "imperial";
+  $("days").value = "2";
+  $("distance").value = "8";
+  $("waterAccess").value = "unknown";
+  $("waterCarry").value = "2";
+  $("tripName").value = "";
+  $("customItemForm").reset();
+  $("customItemError").textContent = "";
+  document.querySelectorAll('input[name="weightMode"]').forEach((radio) => {
+    radio.checked = radio.value === weightMode;
+  });
+
+  renderList();
+  renderSavedTrips();
+  setTripStatus("Started a new trip. Your saved trips are unchanged.");
+});
+
+$("savedTripsList").addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+
+  const actionButton = event.target.closest("[data-load-trip], [data-delete-trip]");
+
+  if (!actionButton) return;
+
+  if (actionButton.hasAttribute("data-load-trip")) {
+    openSavedTrip(actionButton.dataset.loadTrip);
+    return;
+  }
+
+  const tripId = actionButton.dataset.deleteTrip;
+  const trip = savedTrips.find((savedTrip) => savedTrip.id === tripId);
+
+  if (!trip || !window.confirm(`Delete "${trip.name}"? This cannot be undone.`)) {
+    return;
+  }
+
+  const previousTrips = savedTrips;
+  savedTrips = savedTrips.filter((savedTrip) => savedTrip.id !== tripId);
+
+  if (!persistSavedTrips()) {
+    savedTrips = previousTrips;
+    renderSavedTrips();
+    return;
+  }
+
+  if (currentTripId === tripId) {
+    currentTripId = null;
+    $("tripName").value = "";
+  }
+
+  renderSavedTrips();
+  setTripStatus(`Deleted "${trip.name}".`);
+});
+
+renderList();
+renderSavedTrips();
+
+</script>
+</body>
 </html>
+
+<style is:global>
+  :root {
+    --stone: #f2f0e8;
+    --forest: #244638;
+    --forest-deep: #1d392d;
+    --sage: #a6b39a;
+    --sage-wash: #e8ede5;
+    --charcoal: #292d29;
+    --muted: #68736a;
+    --line: #d9ddd3;
+    --paper: #fcfbf8;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--charcoal);
+    background: var(--stone);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+  }
+
+  .page-shell {
+    width: min(100% - 36px, 1280px);
+    margin: 0 auto;
+  }
+
+  .site-header {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e7e8e2;
+  }
+
+  .logo {
+    color: #292d29;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    text-decoration: none;
+  }
+
+  .logo span {
+    color: #87927f;
+  }
+
+  .beta-label {
+    padding: 4px 8px;
+    border: 1px solid #dcded8;
+    border-radius: 3px;
+    color: #777e73;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .intro {
+    padding: 25px 0 20px;
+  }
+
+  .eyebrow {
+    color: #87927f;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+  }
+
+  h1 {
+    margin: 8px 0;
+    font-size: clamp(27px, 4vw, 38px);
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    font-weight: 600;
+  }
+
+  .intro > p:last-child {
+    margin: 8px 0 0;
+    color: #777e73;
+    font-size: 12px;
+  }
+
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
+  .panel {
+    padding: 12px;
+    background: white;
+    border: 1px solid #e6e8e1;
+    border-radius: 7px;
+    min-width: 0;
+  }
+
+  .trip-panel,
+  .packing-panel {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .panel-heading {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-bottom: 9px;
+  }
+
+  .section-number {
+    color: #929a89;
+    font-size: 10px;
+    font-weight: 700;
+    padding-top: 3px;
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    letter-spacing: -0.4px;
+  }
+
+  .panel-heading p {
+    margin: 0;
+    color: #858b80;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .panel-divider {
+    height: 1px;
+    background: #e9ebe5;
+    margin: 12px 0;
+  }
+
+  .summary-heading {
+    margin-bottom: 9px;
+  }
+
+  /* TRIP SETTINGS */
+
+  .control-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .field label,
+  .slider-heading label {
+    color: #5e655b;
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  select,
+  input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    padding: 6px;
+    border: 1px solid #dcded8;
+    border-radius: 4px;
+    background: white;
+    color: #292d29;
+    font-size: 10px;
+  }
+
+  .slider-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin-top: 9px;
+  }
+
+  .slider-field {
+    min-width: 0;
+  }
+
+  .slider-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .slider-heading strong {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    margin: 3px 0;
+    accent-color: #87927f;
+    cursor: pointer;
+  }
+
+  /* WEIGHT SUMMARY */
+
+  .weight-comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .weight-total {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 7px;
+    min-width: 0;
+    padding: 9px;
+    background: #f5f6f1;
+    border-radius: 5px;
+  }
+
+  .packing-item:not(.environment-highlight):hover {
+    background: #f5f6f1;
+  }
+
+  .actual-total {
+    background: #f1f4ef;
+    border: 1px solid #dfe6da;
+  }
+
+  .weight-total div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .weight-total span {
+    color: #73796e;
+    font-size: 9px;
+  }
+
+  .weight-total strong {
+    font-size: 20px;
+    letter-spacing: -0.7px;
+    overflow-wrap: anywhere;
+  }
+
+  .weight-caption {
+    line-height: 1.3;
+    font-size: 8px !important;
+  }
+
+  .weight-explanation {
+    margin: 7px 0;
+    color: #858b80;
+    font-size: 8px;
+    line-height: 1.4;
+  }
+
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    padding: 7px 0;
+    border-bottom: 1px solid #eceee8;
+  }
+
+  .summary-stats div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .summary-stats span {
+    color: #858b80;
+    font-size: 8px;
+    line-height: 1.3;
+  }
+
+  .summary-stats strong {
+    font-size: 10px;
+  }
+
+  /* PACKING PROGRESS */
+
+  .progress-section {
+    padding: 7px 0 4px;
+  }
+
+  .progress-heading {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    color: #777e73;
+    font-size: 9px;
+  }
+
+  .progress-heading strong {
+    color: #292d29;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 5px;
+    overflow: hidden;
+    background: #eceee8;
+    border-radius: 10px;
+  }
+
+  .progress-bar {
+    width: 0;
+    height: 100%;
+    background: #87927f;
+    border-radius: 10px;
+    transition: width 0.2s ease;
+  }
+
+  /* CATEGORY WEIGHT CHART */
+
+  .chart-section {
+    padding-top: 8px;
+  }
+
+  .chart-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .chart-title-row h3 {
+    margin: 0;
+    font-size: 10px;
+  }
+
+  .chart-title-row > span {
+    color: #92988e;
+    font-size: 8px;
+  }
+
+  .category-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .category-chart-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px;
+    gap: 3px 8px;
+    align-items: center;
+  }
+
+  .category-chart-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .category-chart-name {
+    color: #62695f;
+    font-size: 8px;
+  }
+
+  .category-chart-label strong {
+    color: #353b34;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .category-chart-track {
+    grid-column: 1;
+    height: 5px;
+    overflow: hidden;
+    background: #f0f1ed;
+    border-radius: 10px;
+  }
+
+  .category-chart-fill {
+    height: 100%;
+    min-width: 2px;
+    border-radius: 10px;
+  }
+
+  .category-chart-percent {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    color: #777e73;
+    font-size: 8px;
+    text-align: right;
+  }
+
+  .water-note {
+    margin: 9px 0 0;
+    padding: 7px;
+    background: #f7f7f4;
+    border-left: 3px solid #87927f;
+    color: #73796e;
+    font-size: 8px;
+    line-height: 1.4;
+  }
+
+  /* WEIGHT MODE */
+
+  .weight-mode {
+    margin-bottom: 9px;
+    padding: 9px;
+    background: #f5f6f1;
+    border: 1px solid #e6e8e1;
+    border-radius: 5px;
+  }
+
+  .weight-mode-heading h3 {
+    margin: 0 0 3px;
+    font-size: 10px;
+  }
+
+  .weight-mode-heading p {
+    margin: 0;
+    color: #858b80;
+    font-size: 8px;
+  }
+
+  .mode-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 14px;
+    margin-top: 9px;
+  }
+
+  .mode-option {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #50564e;
+    font-size: 9px;
+    cursor: pointer;
+  }
+
+  .mode-option input {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    accent-color: #87927f;
+  }
+
+  .mode-hint {
+    margin: 8px 0 0;
+    color: #858b80;
+    font-size: 8px;
+    line-height: 1.4;
+  }
+
+  .custom-item-form {
+    margin-bottom: 9px;
+    padding: 9px;
+    background: #fbfcf9;
+    border: 1px solid #e6e8e1;
+    border-radius: 5px;
+  }
+
+  .custom-item-form h3 {
+    margin: 0 0 7px;
+    font-size: 10px;
+  }
+
+  .custom-item-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 7px;
+  }
+
+  .custom-item-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: #5e655b;
+    font-size: 8px;
+    font-weight: 600;
+  }
+
+  .custom-item-weight {
+    display: flex;
+    gap: 4px;
+  }
+
+  .custom-item-weight select {
+    width: auto;
+  }
+
+  .add-item-button {
+    margin-top: 7px;
+    padding: 6px 9px;
+    border: 1px solid #cfd7c9;
+    border-radius: 4px;
+    background: #f1f4ef;
+    color: #53614f;
+    font-size: 9px;
+    cursor: pointer;
+  }
+
+  .add-item-button:hover {
+    background: #e7ede3;
+  }
+
+  .custom-item-error {
+    margin: 5px 0 0;
+    color: #9b4545;
+    font-size: 8px;
+  }
+
+  /* PACKING LIST */
+
+  .status-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .status-section {
+    min-width: 0;
+    padding: 7px;
+    border: 1px solid #e6e8e1;
+    border-radius: 5px;
+  }
+
+  .status-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #eceee8;
+  }
+
+  .status-heading h3 {
+    margin: 0 0 2px;
+    font-size: 11px;
+  }
+
+  .status-heading p {
+    margin: 0;
+    color: #92988e;
+    font-size: 8px;
+    line-height: 1.3;
+  }
+
+  .status-count {
+    flex-shrink: 0;
+    color: #777e73;
+    font-size: 8px;
+    font-weight: 600;
+  }
+
+  .status-essential .status-heading h3 {
+    color: #667b62;
+  }
+
+  .status-conditional .status-heading h3 {
+    color: #9a7844;
+  }
+
+  .status-optional .status-heading h3 {
+    color: #858b80;
+  }
+
+  .status-category-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding-top: 7px;
+  }
+
+  .packing-category {
+    min-width: 0;
+  }
+
+  .category-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 5px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #eceee8;
+  }
+
+  .category-heading h4 {
+    margin: 0;
+    color: #50564e;
+    font-size: 8px;
+  }
+
+  .category-count {
+    flex-shrink: 0;
+    color: #92988e;
+    font-size: 7px;
+  }
+
+  .item-list {
+    padding-top: 2px;
+  }
+
+  .packing-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 3px 0;
+    min-width: 0;
+  }
+
+  .packing-item-main {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .packing-item-main input {
+    width: 11px;
+    height: 11px;
+    margin: 0;
+    accent-color: #87927f;
+    flex-shrink: 0;
+  }
+
+  .item-name {
+    min-width: 0;
+    font-size: 8px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .item-quantity {
+    color: #92988e;
+    font-size: 7px;
+    white-space: nowrap;
+  }
+
+  .exact-weight-control {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .exact-weight-input {
+    width: 48px !important;
+    min-width: 0 !important;
+    padding: 3px 4px !important;
+    font-size: 8px !important;
+    text-align: right;
+  }
+
+  .exact-weight-unit {
+    color: #858b80;
+    font-size: 7px;
+  }
+
+  .packing-item.is-packed {
+    opacity: 0.4;
+  }
+
+  .packing-item.is-packed .item-name {
+    text-decoration: line-through;
+  }
+
+  .empty-status {
+    color: #92988e;
+    font-size: 8px;
+  }
+
+  .reset-button {
+    margin-top: 8px;
+    padding: 6px 9px;
+    border: 1px solid #dcded8;
+    border-radius: 4px;
+    background: white;
+    color: #73796e;
+    font-size: 9px;
+    cursor: pointer;
+  }
+
+  .reset-button:hover {
+    background: #f7f7f4;
+  }
+
+  /* FOOTER */
+
+  .site-footer {
+    padding: 25px 0;
+    text-align: center;
+  }
+
+  .site-footer p {
+    color: #858b80;
+    font-size: 10px;
+  }
+
+  .site-footer .disclaimer {
+    max-width: 490px;
+    margin: 10px auto 0;
+    line-height: 1.5;
+  }
+
+  /* RESPONSIVE LAYOUT */
+
+  @media (max-width: 900px) {
+    .workspace-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .status-category-list {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .category-chart {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 18px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .page-shell {
+      width: calc(100% - 22px);
+    }
+
+    .intro {
+      padding: 20px 0 15px;
+    }
+
+    .panel {
+      padding: 13px;
+    }
+
+    .control-grid {
+      gap: 8px;
+    }
+
+    .slider-grid {
+      gap: 12px;
+    }
+
+    .category-chart {
+      grid-template-columns: 1fr;
+    }
+
+    .weight-comparison {
+      gap: 6px;
+    }
+
+    .weight-total {
+      padding: 8px;
+    }
+
+    .weight-total strong {
+      font-size: 18px;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .control-grid,
+    .slider-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .status-category-list {
+      grid-template-columns: 1fr;
+    }
+
+    .weight-comparison {
+      grid-template-columns: 1fr;
+    }
+  }
+  /* ENVIRONMENT-SPECIFIC GEAR */
+
+.packing-item.environment-highlight {
+  background: #f0f5ed;
+  border-left: 3px solid #87927f;
+  padding: 5px 5px 5px 6px;
+  border-radius: 3px;
+}
+
+.environment-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #dfe9d9;
+  color: #63775c;
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  vertical-align: middle;
+}
+
+/* OUTDOOR UTILITY THEME */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--stone);
+}
+
+::selection {
+  color: white;
+  background: var(--forest);
+}
+
+:focus-visible {
+  outline: 3px solid var(--sage);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select {
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.page-shell {
+  width: min(100% - 48px, 1360px);
+}
+
+.site-header {
+  height: 72px;
+  border-bottom-color: var(--line);
+}
+
+.logo {
+  color: var(--forest);
+  font-size: 23px;
+  letter-spacing: -1.2px;
+}
+
+.logo span {
+  color: var(--sage);
+}
+
+.beta-label {
+  padding: 5px 9px;
+  border-color: #c9d0c4;
+  border-radius: 999px;
+  color: var(--forest);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.intro {
+  padding: 42px 0 30px;
+}
+
+.eyebrow {
+  color: var(--forest);
+  font-size: 10px;
+  letter-spacing: 1.8px;
+}
+
+h1 {
+  margin: 10px 0;
+  color: var(--forest);
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: clamp(36px, 4vw, 50px);
+  font-weight: 500;
+  letter-spacing: -1.5px;
+}
+
+.intro > p:last-child {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.workspace-grid {
+  gap: 18px;
+}
+
+.panel {
+  padding: 20px;
+  background: var(--paper);
+  border-color: var(--line);
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgb(36 70 56 / 5%);
+}
+
+.panel-heading {
+  gap: 11px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-number {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--sage-wash);
+  color: var(--forest);
+  font-size: 11px;
+}
+
+h2 {
+  margin-bottom: 5px;
+  color: var(--forest);
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+
+.panel-heading p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.panel-divider {
+  background: var(--line);
+  margin: 18px 0;
+}
+
+.control-grid {
+  gap: 12px;
+}
+
+.field {
+  gap: 6px;
+}
+
+.field label,
+.slider-heading label {
+  color: var(--charcoal);
+  font-size: 12px;
+}
+
+select,
+input[type="number"],
+input[type="text"] {
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 1px solid #cbd2c8;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--charcoal);
+  font-size: 13px;
+}
+
+select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23244638' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+select:hover,
+input[type="number"]:hover,
+input[type="text"]:hover {
+  border-color: #9baa96;
+}
+
+select:focus,
+input[type="number"]:focus,
+input[type="text"]:focus {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 3px rgb(166 179 154 / 28%);
+  outline: none;
+}
+
+.slider-grid {
+  gap: 14px 18px;
+  margin-top: 18px;
+}
+
+.slider-heading {
+  margin-bottom: 8px;
+}
+
+.slider-heading strong {
+  color: var(--forest);
+  font-size: 12px;
+}
+
+input[type="range"] {
+  accent-color: var(--forest);
+}
+
+.summary-heading {
+  margin-bottom: 14px;
+}
+
+.weight-comparison {
+  gap: 10px;
+}
+
+.weight-total {
+  min-height: 118px;
+  padding: 15px;
+  background: var(--sage-wash);
+  border: 1px solid #dfe5dc;
+  border-radius: 9px;
+}
+
+.status-section:hover {
+  border-color: #bfcbb9;
+}
+
+.weight-total div {
+  gap: 7px;
+}
+
+.weight-total span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.weight-total strong {
+  color: var(--forest);
+  font-size: 27px;
+  letter-spacing: -0.8px;
+}
+
+.actual-total {
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+.actual-total span,
+.actual-total strong {
+  color: #f5f4ed;
+}
+
+.actual-total .weight-caption {
+  color: #d7e0d2;
+}
+
+.weight-caption {
+  font-size: 10px !important;
+}
+
+.weight-explanation {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.summary-stats {
+  gap: 10px;
+  padding: 12px 0;
+  border-color: var(--line);
+}
+
+.summary-stats span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.summary-stats strong {
+  color: var(--forest);
+  font-size: 13px;
+}
+
+.progress-section {
+  padding: 12px 0 8px;
+}
+
+.progress-heading {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.progress-heading strong {
+  color: var(--forest);
+}
+
+.progress-track {
+  height: 8px;
+  background: #e2e6df;
+}
+
+.progress-bar {
+  background: var(--forest);
+  transition: width 350ms ease;
+}
+
+.chart-section {
+  padding-top: 14px;
+}
+
+.chart-title-row {
+  margin-bottom: 12px;
+}
+
+.chart-title-row h3 {
+  color: var(--forest);
+  font-size: 14px;
+}
+
+.chart-title-row > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.category-chart {
+  gap: 10px;
+}
+
+.category-chart-row {
+  gap: 5px 10px;
+}
+
+.category-chart-name,
+.category-chart-label strong,
+.category-chart-percent {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.category-chart-label strong {
+  color: var(--charcoal);
+}
+
+.category-chart-track {
+  height: 7px;
+  background: #e7e9e3;
+}
+
+.category-chart-fill {
+  border-radius: 999px;
+}
+
+.water-note {
+  margin-top: 14px;
+  padding: 11px 12px;
+  background: #eef1e9;
+  border-left-color: var(--forest);
+  color: #536157;
+  font-size: 11px;
+}
+
+.water-carry-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.water-recommendation-button {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #cbd4c7;
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--forest);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.water-recommendation-button:hover:not(:disabled) {
+  background: var(--sage-wash);
+}
+
+.water-recommendation-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.water-recommendation,
+.water-carry-assumption,
+.water-carry-override,
+.water-carry-warning {
+  margin: 5px 0 0;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.water-recommendation {
+  color: var(--muted);
+}
+
+.water-recommendation strong {
+  color: var(--forest);
+  font-size: 12px;
+}
+
+.water-carry-assumption,
+.water-carry-override {
+  color: var(--muted);
+}
+
+.water-carry-warning {
+  color: #8d3935;
+}
+
+.water-carry-override:empty,
+.water-carry-warning:empty {
+  display: none;
+}
+
+.weight-mode {
+  margin-bottom: 12px;
+  padding: 14px;
+  background: #eef1e9;
+  border-color: #d9e0d5;
+  border-radius: 9px;
+}
+
+.weight-mode-heading h3,
+.custom-item-form h3 {
+  color: var(--forest);
+  font-size: 14px;
+}
+
+.weight-mode-heading p,
+.mode-hint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mode-options {
+  gap: 10px 18px;
+  margin-top: 13px;
+}
+
+.mode-option {
+  gap: 7px;
+  color: var(--charcoal);
+  font-size: 12px;
+}
+
+.mode-option input,
+.packing-item-main input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--forest);
+}
+
+.mode-hint {
+  margin-top: 10px;
+}
+
+.custom-item-form {
+  margin-bottom: 12px;
+  padding: 14px;
+  background: #fff;
+  border-color: var(--line);
+  border-radius: 9px;
+}
+
+.custom-item-form h3 {
+  margin-bottom: 10px;
+}
+
+.custom-item-fields {
+  gap: 10px;
+}
+
+.custom-item-fields label {
+  gap: 6px;
+  color: var(--charcoal);
+  font-size: 11px;
+}
+
+.custom-item-weight {
+  gap: 6px;
+}
+
+.custom-item-weight select {
+  min-width: 70px;
+}
+
+.add-item-button,
+.reset-button {
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 9px 13px;
+  border: 1px solid var(--forest);
+  border-radius: 7px;
+  background: var(--forest);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.add-item-button:hover,
+.reset-button:hover {
+  background: var(--forest-deep);
+  border-color: var(--forest-deep);
+}
+
+.add-item-button:active,
+.reset-button:active {
+  transform: translateY(1px);
+}
+
+.custom-item-error {
+  color: #8d3935;
+  font-size: 11px;
+}
+
+.status-sections {
+  gap: 11px;
+}
+
+.status-section {
+  padding: 13px;
+  background: #fff;
+  border-color: var(--line);
+  border-radius: 9px;
+}
+
+.status-heading {
+  padding-bottom: 10px;
+  border-color: #e6e9e2;
+}
+
+.status-heading h3 {
+  margin-bottom: 4px;
+  color: var(--forest);
+  font-size: 16px;
+}
+
+.status-heading p {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.status-count {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--sage-wash);
+  color: var(--forest);
+  font-size: 10px;
+}
+
+.status-essential .status-heading h3,
+.status-conditional .status-heading h3,
+.status-optional .status-heading h3 {
+  color: var(--forest);
+}
+
+.status-category-list {
+  gap: 14px 18px;
+  padding-top: 12px;
+}
+
+.category-heading {
+  padding-bottom: 6px;
+  border-color: #e6e9e2;
+}
+
+.category-heading h4 {
+  color: var(--forest);
+  font-size: 11px;
+}
+
+.category-count {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.item-list {
+  padding-top: 5px;
+}
+
+.packing-item {
+  gap: 8px;
+  padding: 6px 4px;
+  border-radius: 5px;
+}
+
+.packing-item-main {
+  gap: 8px;
+}
+
+.item-name {
+  color: var(--charcoal);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.item-quantity {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.exact-weight-control {
+  gap: 4px;
+}
+
+.exact-weight-input {
+  min-height: 32px !important;
+  padding: 5px 7px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+}
+
+.exact-weight-unit {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.packing-item.is-packed {
+  opacity: 0.62;
+}
+
+.packing-item.is-packed .item-name {
+  color: var(--muted);
+}
+
+.packing-item.environment-highlight {
+  background: #eef2e9;
+  border-left-color: var(--forest);
+}
+
+.environment-tag {
+  background: #dce5d8;
+  color: var(--forest);
+  font-size: 8px;
+}
+
+.empty-status {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.reset-button {
+  margin-top: 12px;
+}
+
+.site-footer {
+  padding: 38px 0;
+}
+
+.site-footer p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.site-footer .disclaimer {
+  line-height: 1.6;
+}
+
+.my-trips {
+  margin-bottom: 16px;
+  padding: 14px;
+  background: #eef1e9;
+  border: 1px solid #d9e0d5;
+  border-radius: 9px;
+}
+
+.my-trips-heading,
+.saved-trip-row,
+.saved-trip-name,
+.saved-trip-actions {
+  display: flex;
+  align-items: center;
+}
+
+.my-trips-heading,
+.saved-trip-row {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.my-trips-heading h3 {
+  margin: 0 0 3px;
+  color: var(--forest);
+  font-size: 14px;
+}
+
+.my-trips-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.save-trip-form {
+  margin-top: 12px;
+}
+
+.save-trip-form > label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--charcoal);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.save-trip-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+
+.trip-primary-button,
+.trip-secondary-button,
+.trip-open-button,
+.trip-delete-button {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--forest);
+  border-radius: 7px;
+  background: var(--forest);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trip-secondary-button,
+.trip-delete-button {
+  border-color: #cbd4c7;
+  background: var(--paper);
+  color: var(--forest);
+}
+
+.trip-primary-button:hover,
+.trip-open-button:hover {
+  border-color: var(--forest-deep);
+  background: var(--forest-deep);
+}
+
+.trip-secondary-button:hover,
+.trip-delete-button:hover {
+  background: var(--sage-wash);
+}
+
+.trip-status {
+  margin: 8px 0 0;
+  color: var(--forest);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.trip-status:empty {
+  display: none;
+}
+
+.saved-trip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.empty-saved-trips {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.saved-trip-row {
+  padding: 7px 8px;
+  border: 1px solid #dfe5dc;
+  border-radius: 7px;
+  background: var(--paper);
+}
+
+.saved-trip-row.is-current-trip {
+  border-color: #a6b39a;
+}
+
+.saved-trip-name {
+  min-width: 0;
+  gap: 7px;
+}
+
+.saved-trip-name strong {
+  overflow: hidden;
+  color: var(--charcoal);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.current-trip-tag {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--sage-wash);
+  color: var(--forest);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.saved-trip-actions {
+  flex: 0 0 auto;
+  gap: 5px;
+}
+
+.trip-open-button,
+.trip-delete-button {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 10px;
+}
+
+@media (max-width: 600px) {
+  .page-shell {
+    width: calc(100% - 24px);
+  }
+
+  .site-header {
+    height: 62px;
+    padding: 0 2px;
+  }
+
+  .intro {
+    padding: 26px 0 20px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .weight-total {
+    min-height: 104px;
+    padding: 12px;
+  }
+
+  .weight-total strong {
+    font-size: 22px;
+  }
+
+  .custom-item-form,
+  .weight-mode,
+  .status-section,
+  .my-trips {
+    padding: 12px;
+  }
+
+  .trip-primary-button,
+  .trip-secondary-button,
+  .trip-open-button,
+  .trip-delete-button {
+    min-height: 44px;
+    padding: 9px 11px;
+  }
+
+  .panel-heading {
+    margin-bottom: 14px;
+  }
+
+  .control-grid,
+  .slider-grid {
+    gap: 12px;
+  }
+
+  select,
+  input[type="number"],
+  input[type="text"] {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .water-recommendation-button {
+    min-height: 44px;
+    padding: 9px;
+    font-size: 11px;
+  }
+
+  input[type="range"] {
+    height: 44px;
+    margin: 0;
+  }
+
+  .mode-options {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mode-option {
+    min-height: 44px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--paper);
+  }
+
+  .mode-option input,
+  .packing-item-main input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .custom-item-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .custom-item-weight {
+    width: 100%;
+  }
+
+  .custom-item-weight input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .custom-item-weight select {
+    min-width: 76px;
+  }
+
+  .add-item-button,
+  .reset-button {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .status-category-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .packing-item {
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  .packing-item-main {
+    min-height: 44px;
+    flex: 1;
+  }
+
+  .exact-weight-input {
+    width: 64px !important;
+    min-height: 44px !important;
+    padding: 7px !important;
+    font-size: 14px !important;
+  }
+
+  .exact-weight-unit {
+    min-width: 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-shell {
+    width: calc(100% - 20px);
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  .control-grid,
+  .slider-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .weight-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h1 {
+    font-size: 32px;
+    letter-spacing: -1px;
+  }
+
+  .weight-total {
+    min-height: 90px;
+  }
+
+  .save-trip-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .saved-trip-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .saved-trip-actions > button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 420px) {
+  .control-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slider-heading strong {
+    display: flex;
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
